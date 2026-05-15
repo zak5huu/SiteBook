@@ -1899,7 +1899,7 @@ function renderAttHistory() {
       }
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="color:var(--muted);font-size:0.8rem;">${a.date}</td>
+        <td style="color:var(--muted);font-size:0.8rem;"><span style="color:var(--accent);font-weight:700;margin-right:6px;">${new Date(a.date + 'T00:00:00').toLocaleDateString('en-IN', {weekday: 'short'})}</span>${a.date}</td>
         <td><strong>${worker?.name||'—'}</strong></td>
         <td>${worker?.trade||'—'}</td>
         <td><span style="color:var(--blue);font-weight:600;">${site?.name||'<span style="color:var(--muted);font-weight:400;">Not assigned</span>'}</span></td>
