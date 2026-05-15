@@ -351,11 +351,33 @@
     .section-title { font-size: 1.6rem; }
     .sync-btn span { display: none; }
   }
+
+/* MOBILE HEADER BUTTON FIX */
+
+@media (max-width:768px){
+
+  button{
+    padding:6px 7px !important;
+    font-size:0.72rem !important;
+  }
+
+  .topbar,
+  .toolbar,
+  header{
+    flex-wrap:wrap !important;
+    gap:4px !important;
+  }
+
+}
 </style>
 </head>
 <body>
 
+<body>
+
 <!-- ===== LOGIN SCREEN ===== -->
+
+
 
 <!-- ===== APP SHELL ===== -->
 <div id="app">
@@ -371,7 +393,7 @@
         <button class="drawer-nav-btn" id="dnav-dashboard" onclick="drawerNav('dashboard',this)"><span class="dnav-icon">📊</span> Dashboard</button>
         <button class="drawer-nav-btn" id="dnav-sites" onclick="drawerNav('sites',this)"><span class="dnav-icon">🏗</span> Sites</button>
         <button class="drawer-nav-btn" id="dnav-payments" onclick="drawerNav('payments',this)"><span class="dnav-icon">💰</span> Builder Payments</button>
-        <button class="drawer-nav-btn" id="dnav-labour" onclick="drawerNav('labour',this)"><span class="dnav-icon">👷</span> Labour</button>
+        <button class="drawer-nav-btn" id="dnav-labour" onclick="drawerNav('labour',this)"><span class="dnav-icon">👷</span> Workers</button>
         <button class="drawer-nav-btn active" id="dnav-attendance" onclick="drawerNav('attendance',this)"><span class="dnav-icon">📅</span> Attendance</button>
         <button class="drawer-nav-btn" id="dnav-wages" onclick="drawerNav('wages',this)"><span class="dnav-icon">💵</span> Weekly Wages</button>
         <button class="drawer-nav-btn" id="dnav-salary" onclick="drawerNav('salary',this)"><span class="dnav-icon">💼</span> My Drawings</button>
@@ -396,14 +418,14 @@
       <button class="nav-btn" onclick="showSection('dashboard',this)">Dashboard</button>
       <button class="nav-btn" onclick="showSection('sites',this)">Sites</button>
       <button class="nav-btn" onclick="showSection('payments',this)">Builder Payments</button>
-      <button class="nav-btn" onclick="showSection('labour',this)">Labour</button>
+      <button class="nav-btn" onclick="showSection('Workers',this)">Labour</button>
       <button class="nav-btn active" onclick="showSection('attendance',this)" style="color:#34d399;">📅 Attendance</button>
       <button class="nav-btn" onclick="showSection('wages',this)">Weekly Wages</button>
       <button class="nav-btn" onclick="showSection('salary',this)">My Drawings</button>
       <button class="nav-btn" onclick="showSection('reports',this)" style="color:#a78bfa;">📋 Reports</button>
     </nav>
     <div class="header-right">
-      <button class="sync-btn" onclick="toggleSearch()" style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:var(--accent);" title="Search (Ctrl+K)">🔍 <span>Search</span></button>
+      
       <button class="sync-btn" onclick="syncData()" id="sync-btn">☁️ <span id="sync-label">Sync</span></button>
       <button class="sync-btn" onclick="exportDataFile()" title="Backup all data to file" style="background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.3);color:var(--green);">📤 <span>Export</span></button>
       <button class="sync-btn" onclick="document.getElementById('import-file').click()" title="Load data from backup file" style="background:rgba(59,130,246,0.1);border-color:rgba(59,130,246,0.3);color:var(--blue);">📥 <span>Import</span></button>
@@ -1203,11 +1225,13 @@ function initDateLabels() {
 <div class="toast" id="toast"></div>
 
 <script>
+
+
 // ============================================================
-// DATA STORE
+// DATA STORE & FIREBASE
 // ============================================================
 let DB = { sites: [], payments: [], labourers: [], wages: [], drawings: [], attendance: [] };
-// FIREBASE SETUP
+
 const firebaseConfig = {
   apiKey: "AIzaSyC5QQrhWMfqrzurbbsNlwvQf8a5FQbtOgQ",
   authDomain: "aaliyahelectric-b2dd1.firebaseapp.com",
@@ -1218,25 +1242,18 @@ const firebaseConfig = {
   measurementId: "G-FNTN4DZT7Y"
 };
 
+// Initialize Firebase using the Compat SDK
 if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
 const db = firebase.firestore();
-// ============================================================
-// LOGIN TAB SWITCH
-// ============================================================
-function switchLoginTab(tab) {
-  document.getElementById('login-tab-cloud').style.display = tab === 'cloud' ? 'block' : 'none';
-  document.getElementById('login-tab-local').style.display = tab === 'local'  ? 'block' : 'none';
-  document.getElementById('tab-cloud').style.background = tab === 'cloud' ? 'var(--accent)' : 'var(--surface2)';
-  document.getElementById('tab-cloud').style.color      = tab === 'cloud' ? '#0f1117'       : 'var(--muted)';
-  document.getElementById('tab-local').style.background = tab === 'local' ? 'var(--accent)' : 'var(--surface2)';
-  document.getElementById('tab-local').style.color      = tab === 'local' ? '#0f1117'       : 'var(--muted)';
-}
 
 // ============================================================
-// JSONBIN SYNC
+// LOGIN
 // ============================================================
+
+
+
 async function loadFromFirebase() {
   try {
     const doc = await db.collection('sitebooks').doc('my_data').get();
@@ -1263,6 +1280,7 @@ async function saveToFirebase() {
     setTimeout(() => { if (lbl) lbl.textContent = 'Sync'; }, 2000);
   }
 }
+
 // ============================================================
 // EXPORT / IMPORT DATA FILE
 // ============================================================
@@ -1280,13 +1298,12 @@ function exportDataFile() {
 }
 
 function importDataFile(event) {
-  const file = event.target.files[0];
+  const file = event.target.files;
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
       const parsed = JSON.parse(e.target.result);
-      // Validate it looks like SiteBooks data
       if (!parsed.sites && !parsed.labourers && !parsed.wages) {
         alert('❌ This does not look like a SiteBooks backup file.\nPlease select a SiteBooks-Backup-XXXX.json file.');
         return;
@@ -1301,20 +1318,12 @@ function importDataFile(event) {
     }
   };
   reader.readAsText(file);
-  // Reset input so same file can be imported again if needed
   event.target.value = '';
 }
 
 async function syncData() {
   await saveToFirebase();
   showToast('✅ Force synced to Firebase!');
-}
-
-function localMode() {
-  isCloud = false;
-  const saved = localStorage.getItem('sb_data');
-  if (saved) try { DB = JSON.parse(saved); } catch(e) {}
-  launchApp('Local Mode');
 }
 
 function launchApp(userName) {
@@ -1329,23 +1338,16 @@ function launchApp(userName) {
 // ============================================================
 // MOBILE DRAWER
 // ============================================================
-function openDrawer() {
-  document.getElementById('nav-drawer').classList.add('open');
-}
-function closeDrawer() {
-  document.getElementById('nav-drawer').classList.remove('open');
-}
+function openDrawer() { document.getElementById('nav-drawer').classList.add('open'); }
+function closeDrawer() { document.getElementById('nav-drawer').classList.remove('open'); }
 function drawerNav(id, btn) {
-  // Update drawer active state
   document.querySelectorAll('.drawer-nav-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  // Also sync desktop nav
   const sections = ['dashboard','sites','payments','labour','attendance','wages','salary','reports'];
   const idx = sections.indexOf(id);
   const desktopBtns = document.querySelectorAll('.nav-btn');
   desktopBtns.forEach(b => b.classList.remove('active'));
   if (desktopBtns[idx]) desktopBtns[idx].classList.add('active');
-  // Show section
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById('section-' + id).classList.add('active');
   if (id === 'dashboard') renderDashboard();
@@ -1353,29 +1355,21 @@ function drawerNav(id, btn) {
   if (id === 'wages') { populateSaturdayDropdown(); renderSatHistory(); renderSiteWageSummary(); renderSitePaymentSummary(); }
   if (id === 'attendance') {
     populateAttFilters();
-    if (!calYear) initCalendar();
-    else renderCalendar(document.getElementById('att-date').value);
+    if (!calYear) initCalendar(); else renderCalendar(document.getElementById('att-date').value);
     renderAttendance(); renderAttHistory();
   }
   closeDrawer();
 }
 
-function doLogout() {
-  isCloud = false; jbKey = ''; jbBinId = '';
-  document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('app').style.display = 'none';
-}
-
-// Auto-save helper (always saves locally as backup + auto-syncs to cloud)
 let _autoSyncTimer = null;
 function autosave() {
   localStorage.setItem('sb_data', JSON.stringify(DB));
-  
   clearTimeout(_autoSyncTimer);
   _autoSyncTimer = setTimeout(() => {
     saveToFirebase();
   }, 1500);
 }
+
 // ============================================================
 // CALENDAR PICKER
 // ============================================================
@@ -1400,22 +1394,15 @@ function calNav(dir) {
 function renderCalendar(selectedDate) {
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('cal-month-label').textContent = monthNames[calMonth] + ' ' + calYear;
-
   const firstDay = new Date(calYear, calMonth, 1).getDay();
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const today = todayStr();
-
-  // Check which dates have attendance records
   const attDates = new Set((DB.attendance||[]).map(a => a.date));
 
   const grid = document.getElementById('cal-days');
   grid.innerHTML = '';
 
-  // Empty cells before first day
-  for (let i = 0; i < firstDay; i++) {
-    grid.innerHTML += `<div></div>`;
-  }
-
+  for (let i = 0; i < firstDay; i++) { grid.innerHTML += `<div></div>`; }
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const isSelected = dateStr === selectedDate;
@@ -1432,19 +1419,13 @@ function renderCalendar(selectedDate) {
       border:1px solid ${isSelected?'var(--accent)':isToday?'rgba(245,158,11,0.4)':'transparent'};
     `;
     cell.textContent = d;
-
-    // Dot indicator for days with saved attendance
-    if (hasAtt && !isSelected) {
-      cell.innerHTML = d + `<div style="width:4px;height:4px;background:var(--green);border-radius:50%;margin:1px auto 0;"></div>`;
-    }
-
+    if (hasAtt && !isSelected) { cell.innerHTML = d + `<div style="width:4px;height:4px;background:var(--green);border-radius:50%;margin:1px auto 0;"></div>`; }
     cell.onmouseover = () => { if (!isSelected) cell.style.background = 'var(--surface2)'; };
     cell.onmouseout  = () => { if (!isSelected) cell.style.background = isToday?'rgba(245,158,11,0.15)':'transparent'; };
     cell.onclick = () => selectCalDate(dateStr);
     grid.appendChild(cell);
   }
 
-  // Update label
   const labelEl = document.getElementById('cal-selected-label');
   if (selectedDate) {
     const sd = new Date(selectedDate + 'T00:00:00');
@@ -1468,7 +1449,6 @@ function showSection(id, btn) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('section-' + id).classList.add('active');
   btn.classList.add('active');
-  // Sync drawer
   document.querySelectorAll('.drawer-nav-btn').forEach(b => b.classList.remove('active'));
   const db = document.getElementById('dnav-' + id);
   if (db) db.classList.add('active');
@@ -1477,10 +1457,8 @@ function showSection(id, btn) {
   if (id === 'wages') { populateSaturdayDropdown(); renderSatHistory(); renderSiteWageSummary(); renderSitePaymentSummary(); }
   if (id === 'attendance') {
     populateAttFilters();
-    if (!calYear) initCalendar();
-    else renderCalendar(document.getElementById('att-date').value);
-    renderAttendance();
-    renderAttHistory();
+    if (!calYear) initCalendar(); else renderCalendar(document.getElementById('att-date').value);
+    renderAttendance(); renderAttHistory();
   }
 }
 
@@ -1488,21 +1466,15 @@ function showToast(msg) {
   const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 3000);
 }
-
 function fmtDate(d) { if (!d) return '—'; return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
 function fmtMoney(n) { return '<span class="amt">₹ ' + Number(n || 0).toLocaleString('en-IN') + '</span>'; }
 
 // ============================================================
 // PIN / AMOUNT LOCK
 // ============================================================
-let pinBuffer = '';
-let pinMode = ''; // 'verify' | 'setup' | 'change'
-let pinCallback = null;
-let amountsUnlocked = false;
+let pinBuffer = ''; let pinMode = ''; let pinCallback = null; let amountsUnlocked = false;
 
 function initLock() {
-  const hasPin = !!localStorage.getItem('sb_pin');
-  // Start locked always
   document.body.classList.add('amounts-locked');
   amountsUnlocked = false;
   updateLockBtn();
@@ -1510,7 +1482,6 @@ function initLock() {
 
 function updateLockBtn() {
   const btn = document.getElementById('lock-btn');
-  const lbl = document.getElementById('lock-label');
   if (!btn) return;
   if (amountsUnlocked) {
     btn.classList.add('unlocked');
@@ -1523,36 +1494,29 @@ function updateLockBtn() {
 
 function toggleLock() {
   if (amountsUnlocked) {
-    // Lock immediately
-    amountsUnlocked = false;
-    document.body.classList.add('amounts-locked');
-    updateLockBtn();
-    showToast('🔒 Amounts hidden');
+    amountsUnlocked = false; document.body.classList.add('amounts-locked');
+    updateLockBtn(); showToast('🔒 Amounts hidden');
   } else {
-    // Need PIN to unlock
     const hasPin = localStorage.getItem('sb_pin');
-    if (!hasPin) {
-      openPinModal('setup', () => {
-        amountsUnlocked = true;
-        document.body.classList.remove('amounts-locked');
-        updateLockBtn();
-        showToast('🔓 Amounts visible');
-      });
-    } else {
-      openPinModal('verify', () => {
-        amountsUnlocked = true;
-        document.body.classList.remove('amounts-locked');
-        updateLockBtn();
-        showToast('🔓 Amounts visible');
-      });
-    }
+    openPinModal(hasPin ? 'verify' : 'setup', () => {
+      amountsUnlocked = true; document.body.classList.remove('amounts-locked');
+      updateLockBtn(); showToast('🔓 Amounts visible');
+    });
+  }
+}
+
+function requirePin(callback) {
+  const hasPin = localStorage.getItem('sb_pin');
+  if (hasPin) {
+    openPinModal('verify', callback);
+  } else {
+    callback(); 
   }
 }
 
 function openPinModal(mode, callback) {
   pinMode = mode; pinCallback = callback; pinBuffer = '';
-  refreshPinDots();
-  document.getElementById('pin-error').textContent = '';
+  refreshPinDots(); document.getElementById('pin-error').textContent = '';
   if (mode === 'setup') {
     document.getElementById('pin-icon').textContent = '🔐';
     document.getElementById('pin-title').textContent = 'Set PIN';
@@ -1560,16 +1524,14 @@ function openPinModal(mode, callback) {
   } else {
     document.getElementById('pin-icon').textContent = '🔒';
     document.getElementById('pin-title').textContent = 'Enter PIN';
-    document.getElementById('pin-sub').textContent = 'Enter your 4-digit PIN to view amounts';
+    document.getElementById('pin-sub').textContent = 'Enter your 4-digit PIN to proceed';
   }
   document.getElementById('pin-modal').classList.add('open');
 }
 
 function closePinModal() {
   document.getElementById('pin-modal').classList.remove('open');
-  pinBuffer = ''; pinMode = '';
-  pinCallback = null;
-  refreshPinDots();
+  pinBuffer = ''; pinMode = ''; pinCallback = null; refreshPinDots();
 }
 
 function refreshPinDots() {
@@ -1588,35 +1550,26 @@ function pinKey(val) {
   if (pinBuffer.length === 4) {
     setTimeout(() => {
       if (pinMode === 'setup') {
-        // First entry — ask to confirm
-        const first = pinBuffer;
-        pinBuffer = '';
-        refreshPinDots();
+        const first = pinBuffer; pinBuffer = ''; refreshPinDots();
         document.getElementById('pin-title').textContent = 'Confirm PIN';
         document.getElementById('pin-sub').textContent = 'Re-enter the same 4-digit PIN';
-        pinMode = 'confirm';
-        pinCallback._first = first;
+        pinMode = 'confirm'; pinCallback._first = first;
       } else if (pinMode === 'confirm') {
         if (pinBuffer === pinCallback._first) {
           localStorage.setItem('sb_pin', btoa(pinBuffer));
-          const cb = pinCallback;
-          closePinModal();
-          if (cb) cb();
+          const cb = pinCallback; closePinModal(); if (cb) cb();
         } else {
           errEl.textContent = '❌ PINs do not match. Try again.';
           document.getElementById('pin-dots').classList.add('pin-shake');
           setTimeout(()=>document.getElementById('pin-dots').classList.remove('pin-shake'),400);
-          pinBuffer = ''; refreshPinDots();
-          pinMode = 'setup'; pinCallback._first = '';
+          pinBuffer = ''; refreshPinDots(); pinMode = 'setup'; pinCallback._first = '';
           document.getElementById('pin-title').textContent = 'Set PIN';
           document.getElementById('pin-sub').textContent = 'Create a 4-digit PIN to protect your amounts';
         }
       } else if (pinMode === 'verify') {
         const saved = localStorage.getItem('sb_pin');
         if (saved && btoa(pinBuffer) === saved) {
-          const cb = pinCallback;
-          closePinModal();
-          if (cb) cb();
+          const cb = pinCallback; closePinModal(); if (cb) cb();
         } else {
           errEl.textContent = '❌ Wrong PIN. Try again.';
           document.getElementById('pin-dots').classList.add('pin-shake');
@@ -1628,14 +1581,8 @@ function pinKey(val) {
   }
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-
-// Timezone-safe local date string YYYY-MM-DD
 function localDate(d) {
-  const dt = d || new Date();
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const day = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  const dt = d || new Date(); const y = dt.getFullYear(); const m = String(dt.getMonth() + 1).padStart(2, '0'); const day = String(dt.getDate()).padStart(2, '0'); return `${y}-${m}-${day}`;
 }
 function todayStr() { return localDate(new Date()); }
 
@@ -1651,16 +1598,13 @@ function populateSelect(selectId, items, valFn, labelFn) {
 function refreshAll() {
   renderSites(); renderPayments(); renderLabour(); renderWages(); renderSalary(); renderDashboard(); renderReports(); renderSiteWageSummary(); renderSitePaymentSummary();
   populateAttFilters(); populateSaturdayDropdown();
-  // Init attendance (default landing page)
-  if (!calYear) initCalendar();
-  else renderCalendar(document.getElementById('att-date')?.value);
+  if (!calYear) initCalendar(); else renderCalendar(document.getElementById('att-date')?.value);
   renderAttendance(); renderAttHistory();
   populateSelect('p-site', DB.sites, s => s.id, s => s.name);
   populateSelect('w-site', DB.sites, s => s.id, s => s.name);
   populateSelect('w-worker', DB.labourers, l => l.id, l => l.name + ' (₹' + l.wage + '/day)');
   populateSelect('d-site', DB.sites, s => s.id, s => s.name);
-  populateReportSiteFilter();
-  initDateLabels();
+  populateReportSiteFilter(); initDateLabels();
 }
 
 // ============================================================
@@ -1670,11 +1614,7 @@ const btn_status_map = {};
 
 function renderAttendance() {
   const dateEl = document.getElementById('att-date');
-  if (!dateEl.value) {
-    const today = todayStr();
-    dateEl.value = today;
-    if (!calYear) initCalendar();
-  }
+  if (!dateEl.value) { const today = todayStr(); dateEl.value = today; if (!calYear) initCalendar(); }
   const selDate = dateEl.value;
   const grid = document.getElementById('att-cards-grid');
   grid.innerHTML = '';
@@ -1714,7 +1654,6 @@ function renderAttendance() {
             border-color:${status==='absent'?'var(--accent2)':'var(--border)'};">❌ Absent</button>
         </div>
       </div>
-
       <div class="form-group">
         <label>Working Site</label>
         <select id="att-site-${l.id}" style="padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Barlow',sans-serif;font-size:0.88rem;width:100%;">
@@ -1722,17 +1661,14 @@ function renderAttendance() {
           ${DB.sites.map(s=>`<option value="${s.id}" ${siteId===s.id?'selected':''}>${s.name}</option>`).join('')}
         </select>
       </div>
-
       <div style="display:flex;align-items:center;gap:8px;">
         <input type="checkbox" id="att-half-${l.id}" ${isHalf?'checked':''} onchange="updateEarned('${l.id}',${l.wage})" style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent);"/>
         <label for="att-half-${l.id}" style="font-size:0.85rem;color:var(--muted);cursor:pointer;">Half Day (0.5 wage)</label>
       </div>
-
       <div class="form-group">
         <label>Notes</label>
         <input id="att-notes-${l.id}" value="${notes}" placeholder="e.g. Left early, sick, overtime..." style="padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Barlow',sans-serif;font-size:0.85rem;"/>
       </div>
-
       <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);">
         <span style="font-size:0.8rem;color:var(--muted);">Earned today</span>
         <strong id="att-earned-${l.id}" style="font-family:'Barlow Condensed',sans-serif;font-size:1.15rem;color:${status==='absent'?'var(--accent2)':'var(--green)'};">
@@ -1765,12 +1701,8 @@ function updateEarned(labourerId, wage) {
   else { el.innerHTML = fmtMoney(isHalf ? wage/2 : wage); el.style.color = 'var(--green)'; }
 }
 
-function markAllPresent() {
-  DB.labourers.forEach(l => setAttStatus(l.id, 'present', l.wage));
-}
-function markAllAbsent() {
-  DB.labourers.forEach(l => setAttStatus(l.id, 'absent', l.wage));
-}
+function markAllPresent() { DB.labourers.forEach(l => setAttStatus(l.id, 'present', l.wage)); }
+function markAllAbsent() { DB.labourers.forEach(l => setAttStatus(l.id, 'absent', l.wage)); }
 
 function saveAttendance() {
   if (!DB.attendance) DB.attendance = [];
@@ -1794,41 +1726,26 @@ function attPeriodChange() {
   const row = document.getElementById('att-hist-daterow');
   row.style.display = (period === 'custom') ? 'flex' : 'none';
   if (period !== 'custom') {
-    // Clear custom date inputs
-    ['att-from','att-to','att-week-pick'].forEach(id => {
-      const el = document.getElementById(id); if (el) el.value = '';
-    });
-    ['att-from-lbl','att-to-lbl','att-week-pick-lbl'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = id.includes('week') ? 'Pick any day' : 'Select date';
-    });
+    ['att-from','att-to','att-week-pick'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['att-from-lbl','att-to-lbl','att-week-pick-lbl'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = id.includes('week') ? 'Pick any day' : 'Select date'; });
   }
   renderAttHistory();
 }
 
 function attWeekPick(dateStr) {
-  // Set from/to to Sun-Sat of the picked date's week
   const d = new Date(dateStr + 'T00:00:00');
   const sun = new Date(d); sun.setDate(d.getDate() - d.getDay());
   const sat = new Date(sun); sat.setDate(sun.getDate() + 6);
   const sunStr = localDate(sun), satStr = localDate(sat);
-  document.getElementById('att-from').value = sunStr;
-  document.getElementById('att-from-lbl').textContent = fmtDate(sunStr);
-  document.getElementById('att-to').value = satStr;
-  document.getElementById('att-to-lbl').textContent = fmtDate(satStr);
+  document.getElementById('att-from').value = sunStr; document.getElementById('att-from-lbl').textContent = fmtDate(sunStr);
+  document.getElementById('att-to').value = satStr; document.getElementById('att-to-lbl').textContent = fmtDate(satStr);
   renderAttHistory();
 }
 
 function clearAttDateFilter() {
-  ['att-from','att-to','att-week-pick'].forEach(id => {
-    const el = document.getElementById(id); if (el) el.value = '';
-  });
-  ['att-from-lbl','att-to-lbl','att-week-pick-lbl'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = id.includes('week') ? 'Pick any day' : 'Select date';
-  });
-  document.getElementById('att-hist-period').value = 'all';
-  document.getElementById('att-hist-daterow').style.display = 'none';
+  ['att-from','att-to','att-week-pick'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['att-from-lbl','att-to-lbl','att-week-pick-lbl'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = id.includes('week') ? 'Pick any day' : 'Select date'; });
+  document.getElementById('att-hist-period').value = 'all'; document.getElementById('att-hist-daterow').style.display = 'none';
   renderAttHistory();
 }
 
@@ -1839,26 +1756,12 @@ function renderAttHistory() {
   const fromCustom = document.getElementById('att-from')?.value || '';
   const toCustom   = document.getElementById('att-to')?.value || '';
 
-  // Build from/to from period
-  const now = new Date();
-  let fromDate = '', toDate = '';
-
-  if (period === 'today') {
-    fromDate = toDate = todayStr();
-  } else if (period === 'thisweek') {
-    const sun = new Date(now); sun.setDate(now.getDate() - now.getDay());
-    const sat = new Date(sun); sat.setDate(sun.getDate() + 6);
-    fromDate = localDate(sun); toDate = localDate(sat);
-  } else if (period === 'lastweek') {
-    const sun = new Date(now); sun.setDate(now.getDate() - now.getDay() - 7);
-    const sat = new Date(sun); sat.setDate(sun.getDate() + 6);
-    fromDate = localDate(sun); toDate = localDate(sat);
-  } else if (period === 'thismonth') {
-    fromDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
-    toDate = todayStr();
-  } else if (period === 'custom') {
-    fromDate = fromCustom; toDate = toCustom;
-  }
+  const now = new Date(); let fromDate = '', toDate = '';
+  if (period === 'today') { fromDate = toDate = todayStr(); }
+  else if (period === 'thisweek') { const sun = new Date(now); sun.setDate(now.getDate() - now.getDay()); const sat = new Date(sun); sat.setDate(sun.getDate() + 6); fromDate = localDate(sun); toDate = localDate(sat); }
+  else if (period === 'lastweek') { const sun = new Date(now); sun.setDate(now.getDate() - now.getDay() - 7); const sat = new Date(sun); sat.setDate(sun.getDate() + 6); fromDate = localDate(sun); toDate = localDate(sat); }
+  else if (period === 'thismonth') { fromDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`; toDate = todayStr(); }
+  else if (period === 'custom') { fromDate = fromCustom; toDate = toCustom; }
 
   const all = [...(DB.attendance||[])].sort((a,b) => b.date.localeCompare(a.date));
   const filtered = all.filter(a => {
@@ -1871,8 +1774,6 @@ function renderAttHistory() {
 
   const tb = document.getElementById('att-history-tbody'); if (!tb) return;
   tb.innerHTML = '';
-
-  // Show active filter label
   let filterLabel = '';
   if (period === 'today') filterLabel = '📅 Today';
   else if (period === 'thisweek') filterLabel = '📅 This Week';
@@ -1884,12 +1785,10 @@ function renderAttHistory() {
   if (!filtered.length) {
     tb.innerHTML = `<tr class="empty-row"><td colspan="10">No attendance records found${filterLabel ? ' for ' + filterLabel : ''}.</td></tr>`;
   } else {
-    // Group by date for easier reading
     let lastDate = '';
     filtered.forEach(a => {
       const worker = DB.labourers.find(l=>l.id===a.workerId);
       const site = DB.sites.find(s=>s.id===a.siteId);
-      // Date separator row
       if (a.date !== lastDate) {
         lastDate = a.date;
         const sep = document.createElement('tr');
@@ -1897,9 +1796,10 @@ function renderAttHistory() {
         sep.innerHTML = `<td colspan="10" style="padding:6px 12px;font-size:0.75rem;font-weight:700;color:var(--accent);letter-spacing:0.8px;text-transform:uppercase;border-bottom:1px solid var(--border);">📅 ${fmtDate(a.date)}</td>`;
         tb.appendChild(sep);
       }
+      const dayName = new Date(a.date + 'T00:00:00').toLocaleDateString('en-IN', {weekday: 'short'});
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="color:var(--muted);font-size:0.8rem;"><span style="color:var(--accent);font-weight:700;margin-right:6px;">${new Date(a.date + 'T00:00:00').toLocaleDateString('en-IN', {weekday: 'short'})}</span>${a.date}</td>
+        <td style="color:var(--muted);font-size:0.8rem;"><span style="color:var(--accent);font-weight:700;margin-right:6px;">${dayName}</span>${a.date}</td>
         <td><strong>${worker?.name||'—'}</strong></td>
         <td>${worker?.trade||'—'}</td>
         <td><span style="color:var(--blue);font-weight:600;">${site?.name||'<span style="color:var(--muted);font-weight:400;">Not assigned</span>'}</span></td>
@@ -1924,10 +1824,7 @@ function renderAttHistory() {
     <div><span style="font-size:0.78rem;color:var(--muted);">Total Wages Earned</span><br><strong style="color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;">${fmtMoney(totalEarned)}</strong></div>`;
 }
 
-function deleteAtt(id) {
-  DB.attendance = (DB.attendance||[]).filter(a=>a.id!==id);
-  autosave(); renderAttHistory();
-}
+function deleteAtt(id) { requirePin(() => { DB.attendance = (DB.attendance||[]).filter(a=>a.id!==id); autosave(); renderAttHistory(); }); }
 
 function populateAttFilters() {
   const wSel = document.getElementById('att-hist-worker'); if (wSel) {
@@ -1953,7 +1850,7 @@ function addSite() {
   autosave(); refreshAll(); showToast('✅ Site added!');
 }
 
-function deleteSite(id) { if (!confirm('Delete this site?')) return; DB.sites = DB.sites.filter(s => s.id !== id); autosave(); refreshAll(); }
+function deleteSite(id) { requirePin(() => { if (!confirm('Delete this site?')) return; DB.sites = DB.sites.filter(s => s.id !== id); autosave(); refreshAll(); }); }
 
 function renderSites() {
   const statusF = document.getElementById('sf-status')?.value || '';
@@ -1980,25 +1877,23 @@ function renderSites() {
 }
 
 function openEditSite(id) {
-  const s = DB.sites.find(x => x.id === id);
-  if (!s) return;
-  document.getElementById('es-id').value = s.id;
-  document.getElementById('es-name').value = s.name || '';
-  document.getElementById('es-builder').value = s.builder || '';
-  document.getElementById('es-location').value = s.location || '';
-  document.getElementById('es-type').value = s.type || 'Both (Electrical + Plumbing)';
-  document.getElementById('es-amount').value = s.amount || '';
-  document.getElementById('es-status').value = s.status || 'Active';
-  // Date picker
-  document.getElementById('es-start').value = s.start || '';
-  document.getElementById('es-start-lbl').textContent = s.start ? fmtDate(s.start) : 'Select date';
-  document.getElementById('edit-site-modal').style.display = 'flex';
+  requirePin(() => {
+    const s = DB.sites.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('es-id').value = s.id;
+    document.getElementById('es-name').value = s.name || '';
+    document.getElementById('es-builder').value = s.builder || '';
+    document.getElementById('es-location').value = s.location || '';
+    document.getElementById('es-type').value = s.type || 'Both (Electrical + Plumbing)';
+    document.getElementById('es-amount').value = s.amount || '';
+    document.getElementById('es-status').value = s.status || 'Active';
+    document.getElementById('es-start').value = s.start || '';
+    document.getElementById('es-start-lbl').textContent = s.start ? fmtDate(s.start) : 'Select date';
+    document.getElementById('edit-site-modal').style.display = 'flex';
+  });
 }
 
-function closeEditSite() {
-  document.getElementById('edit-site-modal').style.display = 'none';
-}
-
+function closeEditSite() { document.getElementById('edit-site-modal').style.display = 'none'; }
 function saveEditSite() {
   const id = document.getElementById('es-id').value;
   const s = DB.sites.find(x => x.id === id);
@@ -2012,9 +1907,7 @@ function saveEditSite() {
   s.amount   = parseFloat(document.getElementById('es-amount').value) || 0;
   s.start    = document.getElementById('es-start').value;
   s.status   = document.getElementById('es-status').value;
-  autosave(); refreshAll();
-  closeEditSite();
-  showToast('✅ Site updated!');
+  autosave(); refreshAll(); closeEditSite(); showToast('✅ Site updated!');
 }
 
 // ============================================================
@@ -2029,13 +1922,11 @@ function addPayment() {
   autosave(); refreshAll(); showToast('✅ Payment recorded!');
 }
 
-function deletePayment(id) { DB.payments = DB.payments.filter(p => p.id !== id); autosave(); refreshAll(); }
+function deletePayment(id) { requirePin(() => { DB.payments = DB.payments.filter(p => p.id !== id); autosave(); refreshAll(); }); }
 
 function renderPayments() {
-  // Populate site dropdown
   const pfSite = document.getElementById('pf-site');
   if (pfSite) { const cur=pfSite.value; pfSite.innerHTML='<option value="">All Sites</option>'; DB.sites.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;pfSite.appendChild(o);}); pfSite.value=cur; }
-
   const siteF   = document.getElementById('pf-site')?.value || '';
   const modeF   = document.getElementById('pf-mode')?.value || '';
   const periodF = document.getElementById('pf-period')?.value || 'all';
@@ -2078,14 +1969,12 @@ function addLabourer() {
   autosave(); refreshAll(); showToast('✅ Worker added!');
 }
 
-function deleteLabourer(id) { DB.labourers = DB.labourers.filter(l => l.id !== id); autosave(); refreshAll(); }
+function deleteLabourer(id) { requirePin(() => { DB.labourers = DB.labourers.filter(l => l.id !== id); autosave(); refreshAll(); }); }
 
 function renderLabour() {
-  // --- Weekly payment status cards ---
   const wfEl = document.getElementById('week-filter');
   if (!wfEl.value) wfEl.value = getWeekStart(new Date());
   const selWeek = wfEl.value;
-
   const grid = document.getElementById('weekly-status-grid');
   const summaryLabel = document.getElementById('weekly-summary-label');
   grid.innerHTML = '';
@@ -2096,7 +1985,6 @@ function renderLabour() {
   } else {
     let paidCount = 0, unpaidCount = 0;
     DB.labourers.forEach(l => {
-      // Find wage record for this worker in the selected week
       const wageRecord = DB.wages.find(w => w.workerId === l.id && w.weekStart === selWeek);
       const isPaid = !!wageRecord;
       if (isPaid) paidCount++; else unpaidCount++;
@@ -2125,7 +2013,6 @@ function renderLabour() {
     summaryLabel.innerHTML = `<span style="color:var(--green);">✅ ${paidCount} Paid</span>&nbsp;&nbsp;<span style="color:var(--accent2);">❌ ${unpaidCount} Unpaid</span>`;
   }
 
-  // --- All workers table ---
   const tb = document.getElementById('labour-tbody'); tb.innerHTML = '';
   const tradeF = document.getElementById('lf-trade')?.value || '';
   const filteredL = DB.labourers.filter(l => !tradeF || l.trade === tradeF);
@@ -2135,7 +2022,7 @@ function renderLabour() {
   filteredL.forEach(l => {
     const workerWages = DB.wages.filter(w => w.workerId === l.id);
     const totalPaid = workerWages.reduce((s,x) => s + x.total, 0);
-    const lastW = [...workerWages].sort((a,b) => b.weekStart.localeCompare(a.weekStart))[0];
+    const lastW = [...workerWages].sort((a,b) => b.weekStart.localeCompare(a.weekStart));
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><strong>${l.name}</strong></td><td>${l.phone||'—'}</td><td>${l.trade}</td><td>${fmtMoney(l.wage)}/day</td><td>${fmtDate(l.join)}</td>
       <td style="color:var(--accent2)"><strong>${fmtMoney(totalPaid)}</strong></td>
@@ -2148,52 +2035,48 @@ function renderLabour() {
   });
 }
 
-// ============================================================
-// EDIT WORKER MODAL
-// ============================================================
 function openEditWorker(id) {
-  const l = DB.labourers.find(x => x.id === id);
-  if (!l) return;
-  document.getElementById('edit-worker-id').value = id;
-  document.getElementById('edit-name').value = l.name;
-  document.getElementById('edit-phone').value = l.phone || '';
-  document.getElementById('edit-trade').value = l.trade;
-  document.getElementById('edit-wage').value = l.wage;
-  document.getElementById('edit-effective').value = todayStr();
-  document.getElementById('edit-reason').value = '';
-  document.getElementById('edit-wage-change').textContent = 'Current rate: ₹' + l.wage.toLocaleString('en-IN') + '/day';
+  requirePin(() => {
+    const l = DB.labourers.find(x => x.id === id);
+    if (!l) return;
+    document.getElementById('edit-worker-id').value = id;
+    document.getElementById('edit-name').value = l.name;
+    document.getElementById('edit-phone').value = l.phone || '';
+    document.getElementById('edit-trade').value = l.trade;
+    document.getElementById('edit-wage').value = l.wage;
+    document.getElementById('edit-effective').value = todayStr();
+    document.getElementById('edit-reason').value = '';
+    document.getElementById('edit-wage-change').textContent = 'Current rate: ₹' + l.wage.toLocaleString('en-IN') + '/day';
 
-  // Show wage history log
-  const hist = (l.wageHistory || []).slice().reverse();
-  const histEl = document.getElementById('edit-wage-history');
-  if (!hist.length) {
-    histEl.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);text-align:center;padding:8px;">No previous rate changes recorded</div>';
-  } else {
-    histEl.innerHTML = '<div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:700;">Wage History</div>' +
-      hist.map(h => `<div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:5px 0;border-bottom:1px solid var(--border);">
-        <span style="color:var(--text);">₹ ${h.old.toLocaleString('en-IN')} → <strong style="color:var(--accent);">₹ ${h.new.toLocaleString('en-IN')}</strong></span>
-        <span style="color:var(--muted);">${fmtDate(h.date)} ${h.reason ? '· '+h.reason : ''}</span>
-      </div>`).join('');
-  }
+    const hist = (l.wageHistory || []).slice().reverse();
+    const histEl = document.getElementById('edit-wage-history');
+    if (!hist.length) {
+      histEl.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);text-align:center;padding:8px;">No previous rate changes recorded</div>';
+    } else {
+      histEl.innerHTML = '<div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:700;">Wage History</div>' +
+        hist.map(h => `<div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text);">₹ ${h.old.toLocaleString('en-IN')} → <strong style="color:var(--accent);">₹ ${h.new.toLocaleString('en-IN')}</strong></span>
+          <span style="color:var(--muted);">${fmtDate(h.date)} ${h.reason ? '· '+h.reason : ''}</span>
+        </div>`).join('');
+    }
 
-  // Live preview of change
-  document.getElementById('edit-wage').oninput = function() {
-    const newW = parseFloat(this.value) || 0;
-    const diff = newW - l.wage;
-    const el = document.getElementById('edit-wage-change');
-    if (diff === 0) el.textContent = 'Current rate: ₹' + l.wage.toLocaleString('en-IN') + '/day';
-    else el.innerHTML = `Current: ₹${l.wage.toLocaleString('en-IN')}/day &nbsp;→&nbsp; <strong style="color:${diff>0?'var(--green)':'var(--accent2)'};">${diff>0?'▲ +':'▼ '}₹${Math.abs(diff).toLocaleString('en-IN')}/day</strong>`;
-  };
+    document.getElementById('edit-wage').oninput = function() {
+      const newW = parseFloat(this.value) || 0;
+      const diff = newW - l.wage;
+      const el = document.getElementById('edit-wage-change');
+      if (diff === 0) el.textContent = 'Current rate: ₹' + l.wage.toLocaleString('en-IN') + '/day';
+      else el.innerHTML = `Current: ₹${l.wage.toLocaleString('en-IN')}/day &nbsp;→&nbsp; <strong style="color:${diff>0?'var(--green)':'var(--accent2)'};">${diff>0?'▲ +':'▼ '}₹${Math.abs(diff).toLocaleString('en-IN')}/day</strong>`;
+    };
 
-  const modal = document.getElementById('edit-modal');
-  modal.style.display = 'flex';
+    const modal = document.getElementById('edit-modal');
+    modal.style.display = 'flex';
+  });
 }
 
 function saveEditWorker() {
   const id = document.getElementById('edit-worker-id').value;
   const l = DB.labourers.find(x => x.id === id);
   if (!l) return;
-
   const newName = document.getElementById('edit-name').value.trim();
   const newPhone = document.getElementById('edit-phone').value.trim();
   const newTrade = document.getElementById('edit-trade').value;
@@ -2202,38 +2085,23 @@ function saveEditWorker() {
   const reason = document.getElementById('edit-reason').value.trim();
 
   if (!newName) { showToast('⚠ Name cannot be empty'); return; }
-
-  // Log wage change if different
   if (newWage !== l.wage) {
     if (!l.wageHistory) l.wageHistory = [];
     l.wageHistory.push({ old: l.wage, new: newWage, date: effectiveDate, reason });
   }
-
-  l.name = newName;
-  l.phone = newPhone;
-  l.trade = newTrade;
-  l.wage = newWage;
-
-  autosave(); refreshAll();
-  closeEditModal();
+  l.name = newName; l.phone = newPhone; l.trade = newTrade; l.wage = newWage;
+  autosave(); refreshAll(); closeEditModal();
   showToast(`✅ ${newName} updated! New rate: ₹${newWage.toLocaleString('en-IN')}/day`);
 }
 
-function closeEditModal() {
-  document.getElementById('edit-modal').style.display = 'none';
-}
+function closeEditModal() { document.getElementById('edit-modal').style.display = 'none'; }
+document.getElementById('edit-modal').addEventListener('click', function(e) { if (e.target === this) closeEditModal(); });
 
-// Close on backdrop click
-document.getElementById('edit-modal').addEventListener('click', function(e) {
-  if (e.target === this) closeEditModal();
-});
-
-// Quick-pay shortcut from Labour tab
 function quickPayWorker(workerId, weekStart) {
   const l = DB.labourers.find(x => x.id === workerId);
   if (!l) return;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.nav-btn')[4].classList.add('active');
+  document.querySelectorAll('.nav-btn').classList.add('active');
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById('section-wages').classList.add('active');
   document.getElementById('w-worker').value = workerId;
@@ -2241,13 +2109,9 @@ function quickPayWorker(workerId, weekStart) {
   document.getElementById('w-daily').value = l.wage;
   updateWageCalc();
 }
-
 function getWeekStart(date) {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  return localDate(d);
+  const d = new Date(date); const day = d.getDay(); const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  d.setDate(diff); return localDate(d);
 }
 
 // ============================================================
@@ -2255,17 +2119,10 @@ function getWeekStart(date) {
 // ============================================================
 function populateSaturdayDropdown() {
   const sel = document.getElementById('sat-date-sel'); if (!sel) return;
-  const cur = sel.value;
-  sel.innerHTML = '';
-
-  // Generate last 8 Saturdays + next Saturday
-  const saturdays = [];
-  const today = new Date();
-  // Find most recent Saturday
-  let d = new Date(today);
-  const dayOfWeek = d.getDay(); // 0=Sun, 6=Sat
-  const daysToSat = dayOfWeek <= 6 ? 6 - dayOfWeek : 0;
-  d.setDate(d.getDate() + daysToSat); // next or current Saturday
+  const cur = sel.value; sel.innerHTML = '';
+  const saturdays = []; const today = new Date();
+  let d = new Date(today); const dayOfWeek = d.getDay(); const daysToSat = dayOfWeek <= 6 ? 6 - dayOfWeek : 0;
+  d.setDate(d.getDate() + daysToSat); 
 
   for (let i = 0; i < 10; i++) {
     const dateStr = localDate(d);
@@ -2273,36 +2130,26 @@ function populateSaturdayDropdown() {
     saturdays.push({ dateStr, label });
     d.setDate(d.getDate() - 7);
   }
-
-  saturdays.forEach(s => {
-    const o = document.createElement('option');
-    o.value = s.dateStr;
-    o.textContent = s.label;
-    sel.appendChild(o);
-  });
+  saturdays.forEach(s => { const o = document.createElement('option'); o.value = s.dateStr; o.textContent = s.label; sel.appendChild(o); });
   if (cur) sel.value = cur;
   loadSaturdayPay();
 }
 
 function getSaturdayWeekDates(satDateStr) {
-  // Parse as local date to avoid UTC shift
   const [y, m, d] = satDateStr.split('-').map(Number);
-  const sat = new Date(y, m - 1, d); // local midnight
+  const sat = new Date(y, m - 1, d); 
   const dates = [];
   for (let i = 6; i >= 0; i--) {
-    const dd = new Date(sat);
-    dd.setDate(sat.getDate() - i);
-    dates.push(localDate(dd));
+    const dd = new Date(sat); dd.setDate(sat.getDate() - i); dates.push(localDate(dd));
   }
-  return dates; // Sun → Sat
+  return dates; 
 }
 
 function loadSaturdayPay() {
   const satDate = document.getElementById('sat-date-sel')?.value;
   if (!satDate) return;
-
-  const weekDates = getSaturdayWeekDates(satDate); // Sun→Sat
-  const weekStart = weekDates[0];
+  const weekDates = getSaturdayWeekDates(satDate);
+  const weekStart = weekDates;
   const container = document.getElementById('sat-pay-rows');
   container.innerHTML = '';
 
@@ -2312,17 +2159,12 @@ function loadSaturdayPay() {
     return;
   }
 
-  let grandTotal = 0;
-  const rows = [];
-  const siteWiseTotals = {}; // siteId → { name, amount, days, workers }
+  let grandTotal = 0; const rows = []; const siteWiseTotals = {};
 
   DB.labourers.forEach(l => {
     const attRecords = (DB.attendance||[]).filter(a => a.workerId === l.id && weekDates.includes(a.date));
     const alreadyPaid = DB.wages.some(w => w.workerId === l.id && w.weekStart === weekStart && w.satClose);
-
-    // Build site-wise breakdown for this worker
-    const siteBreakdown = {}; // siteId → { days, halfDays, amount }
-    let totalDays = 0, totalAmount = 0;
+    const siteBreakdown = {}; let totalDays = 0, totalAmount = 0;
 
     attRecords.filter(a => a.status === 'present').forEach(a => {
       const sid = a.siteId || '__none__';
@@ -2333,13 +2175,11 @@ function loadSaturdayPay() {
       totalAmount += a.earned || (a.halfDay ? l.wage/2 : l.wage);
     });
 
-    // If no attendance, fall back to wage record if already paid
     if (!attRecords.length && alreadyPaid) {
       const paid = DB.wages.find(w => w.workerId === l.id && w.weekStart === weekStart && w.satClose);
       if (paid) { totalDays = paid.days; totalAmount = paid.total; }
     }
 
-    // Build site totals map
     Object.keys(siteBreakdown).forEach(sid => {
       if (sid === '__none__') return;
       if (!siteWiseTotals[sid]) {
@@ -2355,16 +2195,13 @@ function loadSaturdayPay() {
     rows.push({ l, totalDays, totalAmount, siteBreakdown, attRecords, alreadyPaid, weekStart });
   });
 
-  // Day name labels for the week
   const dayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-  // Render each worker card
   rows.forEach(({ l, totalDays, totalAmount, siteBreakdown, attRecords, alreadyPaid }) => {
     const card = document.createElement('div');
     const isPaid = alreadyPaid;
     card.style.cssText = `background:${isPaid?'rgba(34,197,94,0.04)':'var(--bg)'};border:1px solid ${isPaid?'rgba(34,197,94,0.3)':'var(--border)'};border-radius:12px;margin-bottom:12px;overflow:hidden;`;
 
-    // --- Header row ---
     let headerHTML = `
       <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;flex-wrap:wrap;border-bottom:1px solid ${isPaid?'rgba(34,197,94,0.15)':'var(--border)'};">
         <div style="flex:1;min-width:140px;">
@@ -2395,7 +2232,6 @@ function loadSaturdayPay() {
         </div>
       </div>`;
 
-    // --- Daily attendance strip ---
     let daysHTML = `<div style="display:flex;gap:6px;padding:12px 18px;background:rgba(255,255,255,0.02);flex-wrap:wrap;border-bottom:1px solid var(--border);">`;
     weekDates.forEach((date, idx) => {
       const att = attRecords.find(a => a.date === date);
@@ -2418,7 +2254,6 @@ function loadSaturdayPay() {
     });
     daysHTML += `</div>`;
 
-    // --- Site-wise breakdown ---
     const siteKeys = Object.keys(siteBreakdown).filter(sid => sid !== '__none__');
     let siteHTML = '';
     if (siteKeys.length > 0) {
@@ -2431,7 +2266,13 @@ function loadSaturdayPay() {
           <div style="background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2);border-radius:8px;padding:8px 14px;min-width:140px;flex:1;">
             <div style="font-size:0.72rem;color:var(--blue);font-weight:700;margin-bottom:4px;">📍 ${site?.name||'Unknown Site'}</div>
             <div style="display:flex;gap:14px;align-items:center;">
-              <div><span style="font-size:0.7rem;color:var(--muted);">Days</span><br/><strong style="font-size:1rem;">${d}</strong></div>
+              <div><span style="font-erySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  btn.classList.add('active');
+  // Sync drawer
+  document.querySelectorAll('.drawer-nav-btn').forEach(b => b.classList.remove('active'));
+  const db =size:0.7rem;color:var(--muted);">Days</span><br/><strong style="font-size:1rem;">${d}</strong></div>
               <div><span style="font-size:0.7rem;color:var(--muted);">Amount</span><br/><strong style="color:var(--accent);font-size:1rem;">${fmtMoney(b.amount)}</strong></div>
             </div>
           </div>`;
@@ -3070,7 +2911,7 @@ function addWage() {
   updateWageCalc(); autosave(); refreshAll(); showToast('✅ Wage recorded!');
 }
 
-function deleteWage(id) { DB.wages = DB.wages.filter(w => w.id !== id); autosave(); refreshAll(); }
+function deleteWage(id) { requirePin(() => { DB.wages = DB.wages.filter(w => w.id !== id); autosave(); refreshAll(); }); }
 
 function renderWages() {
   const tb = document.getElementById('wages-tbody'); tb.innerHTML = '';
@@ -3100,7 +2941,7 @@ function addDrawing() {
   autosave(); refreshAll(); showToast('✅ Drawing recorded!');
 }
 
-function deleteDrawing(id) { DB.drawings = DB.drawings.filter(d => d.id !== id); autosave(); refreshAll(); }
+function deleteDrawing(id) { requirePin(() => { DB.drawings = DB.drawings.filter(d => d.id !== id); autosave(); refreshAll(); }); }
 
 function renderSalary() {
   // Populate site dropdown
@@ -3743,20 +3584,57 @@ function gotoSection(id) {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
-  // 1. Load local data instantly
+
+  // Load saved local data
   const saved = localStorage.getItem('sb_data');
+
   if (saved) {
-    try { DB = JSON.parse(saved); } catch(e) {}
+    try {
+      DB = JSON.parse(saved);
+    } catch(e) {
+      console.log(e);
+    }
   }
-  
-  // 2. Start UI
-  launchApp('Firebase Sync');
 
-  // 3. Fetch latest data from Firebase in background
-  await loadFromFirebase();
-  refreshAll(); 
+  // Hide app first
+  document.getElementById('app').style.display = 'none';
 
-   gotoSection('attendance');
+  // Start app function
+  async function startApp() {
+
+    document.getElementById('app').style.display = 'block';
+
+    launchApp('SiteBooks');
+
+    await loadFromFirebase();
+
+    refreshAll();
+
+    gotoSection('attendance');
+  }
+
+  // PIN Login
+  if (localStorage.getItem('sb_pin')) {
+
+    openPinModal('verify', startApp);
+
+  } else {
+
+    startApp();
+
+  }
+
+});
+
+  // 3. CHECK FOR PIN LOGIN ON STARTUP
+  if (localStorage.getItem('sb_pin')) {
+    document.getElementById('app').style.display = 'none'; 
+    openPinModal('verify', startApp); 
+  } else {
+
+  document.getElementById('login-screen').style.display = 'flex';
+
+}
 
   // Click any blurred amount to unlock
   document.addEventListener('click', e => {
@@ -3770,9 +3648,55 @@ window.addEventListener('DOMContentLoaded', async () => {
   ['p-date','w-start','d-date','s-start','l-join'].forEach(id => {
     const el = document.getElementById(id); if (el && !el.value) el.value = todayStr();
   });
+
+// ============================================================
+// PIN KEYBOARD SUPPORT
+// ============================================================
+
+document.addEventListener('keydown', function(e) {
+
+  const modal = document.getElementById('pin-modal');
+
+  if (!modal.classList.contains('open')) return;
+
+  // Keyboard numbers
+  if (e.key >= '0' && e.key <= '9') {
+
+    pinKey(e.key);
+
+  }
+
+  // NUMPAD support
+  if (e.code.startsWith('Numpad')) {
+
+    const num = e.code.replace('Numpad', '');
+
+    if (!isNaN(num)) {
+
+      pinKey(num);
+
+    }
+
+  }
+
+  // Backspace
+  if (e.key === 'Backspace') {
+
+    pinKey('del');
+
+  }
+
+  // Delete
+  if (e.key === 'Delete') {
+
+    pinKey('clear');
+
+  }
+
 });
 
 </script>
+
 
 <!-- ===== PIN MODAL ===== -->
 <div id="pin-modal">
