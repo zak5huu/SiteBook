@@ -22,6 +22,9 @@
         .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
         .accordion-content.expanded { max-height: 1000px; transition: max-height 0.5s ease-in; }
         .rotate-180 { transform: rotate(180deg); }
+        
+        /* Stop text highlighting when dragging calculator */
+        .no-select { user-select: none; } 
     </style>
 </head>
 <body class="bg-black text-zinc-300 min-h-screen selection:bg-blue-500/30">
@@ -142,6 +145,7 @@
                 </div>
                 <span id="filtered-count" class="hidden md:block text-[10px] lg:text-xs bg-zinc-800 text-zinc-400 px-3 py-1.5 rounded-md font-medium"></span>
             </div>
+            
             <div id="dynamic-content-area" class="space-y-3"></div>
         </div>
 
@@ -169,7 +173,6 @@
                 </h3>
 
                 <div class="overflow-y-auto pr-2 custom-scrollbar space-y-8 pb-4">
-                    
                     <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">Excel Backup & Restore</h4>
                         <div class="space-y-3">
@@ -177,7 +180,6 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                                 Export Database (.xlsx)
                             </button>
-                            
                             <div class="relative w-full">
                                 <input type="file" id="excel-import" accept=".xlsx, .xls" onchange="importExcel(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                                 <div class="w-full bg-zinc-800 text-zinc-300 border border-zinc-700 hover:bg-zinc-700 font-semibold py-2.5 rounded-xl transition-all text-sm flex justify-center items-center gap-2 pointer-events-none">
@@ -190,20 +192,54 @@
 
                     <div>
                         <h4 class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-3">Manage Categories</h4>
-                        
                         <div class="flex gap-2 mb-4">
                             <input type="text" id="new-cat-input" placeholder="New Category Name..." class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500 text-white">
                             <button onclick="addCategory()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl transition-all text-sm">Add</button>
                         </div>
-
-                        <div id="settings-category-list" class="space-y-2 max-h-48 overflow-y-auto">
-                            </div>
+                        <div id="settings-category-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
                     </div>
-
                 </div>
             </div>
         </div>
 
+    </div>
+
+    <button onclick="toggleCalculator()" class="fixed bottom-6 right-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 p-3.5 rounded-xl shadow-xl shadow-black/50 transition-all z- border border-zinc-700/50 hover:border-zinc-500 group">
+        <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+    </button>
+
+    <div id="calculator-panel" class="hidden fixed bottom-24 right-6 w-[260px] bg-zinc-900/80 backdrop-blur-xl border border-zinc-700/50 rounded-2xl shadow-2xl shadow-black/60 z- overflow-hidden flex flex-col no-select">
+        <div id="calc-header" class="px-4 py-3 text-[10px] font-semibold text-zinc-400 uppercase tracking-wider flex justify-between items-center border-b border-zinc-800/60 cursor-move bg-zinc-900/50">
+            <span class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div> Calculator</span>
+            <button onclick="toggleCalculator()" class="text-zinc-500 hover:text-zinc-300 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <div class="p-5 pb-4">
+            <input type="text" id="calc-display" readonly class="w-full bg-transparent text-right text-3xl text-zinc-100 font-mono tracking-tight outline-none" value="0">
+        </div>
+        
+        <div class="grid grid-cols-4 gap-px bg-zinc-800/40 p-1">
+            <button onclick="calcInput('C')" class="col-span-2 bg-zinc-900/90 text-rose-400 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors rounded-tl-xl">C</button>
+            <button onclick="calcInput('DEL')" class="bg-zinc-900/90 text-zinc-400 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">⌫</button>
+            <button onclick="calcInput('/')" class="bg-blue-900/20 text-blue-400 p-3.5 text-sm font-medium hover:bg-blue-900/40 transition-colors rounded-tr-xl">÷</button>
+            <button onclick="calcInput('7')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">7</button>
+            <button onclick="calcInput('8')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">8</button>
+            <button onclick="calcInput('9')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">9</button>
+            <button onclick="calcInput('*')" class="bg-blue-900/20 text-blue-400 p-3.5 text-sm font-medium hover:bg-blue-900/40 transition-colors">×</button>
+            <button onclick="calcInput('4')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">4</button>
+            <button onclick="calcInput('5')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">5</button>
+            <button onclick="calcInput('6')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">6</button>
+            <button onclick="calcInput('-')" class="bg-blue-900/20 text-blue-400 p-3.5 text-sm font-medium hover:bg-blue-900/40 transition-colors">−</button>
+            <button onclick="calcInput('1')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">1</button>
+            <button onclick="calcInput('2')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">2</button>
+            <button onclick="calcInput('3')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">3</button>
+            <button onclick="calcInput('+')" class="bg-blue-900/20 text-blue-400 p-3.5 text-sm font-medium hover:bg-blue-900/40 transition-colors">+</button>
+            <button onclick="calcInput('0')" class="col-span-2 bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors rounded-bl-xl">0</button>
+            <button onclick="calcInput('.')" class="bg-zinc-900/90 text-zinc-200 p-3.5 text-sm font-medium hover:bg-zinc-800 transition-colors">.</button>
+            <button onclick="calcInput('=')" class="bg-blue-600 text-white p-3.5 text-sm font-medium hover:bg-blue-500 transition-colors rounded-br-xl">=</button>
+        </div>
     </div>
 
     <script>
@@ -300,9 +336,7 @@
                         let updatedCount = 0;
                         
                         json.forEach(importedItem => {
-                            // Ensure numeric conversions
                             if(importedItem.amount) importedItem.amount = parseFloat(importedItem.amount);
-                            
                             const existingIndex = transactions.findIndex(t => t.id === importedItem.id);
                             if(existingIndex >= 0) {
                                 transactions[existingIndex] = importedItem;
@@ -314,12 +348,10 @@
                         });
                         saveAndSync();
                         alert(`Success! Added ${addedCount} new records. Updated ${updatedCount} existing records.`);
-                        document.getElementById('excel-import').value = ""; // reset input
+                        document.getElementById('excel-import').value = ""; 
                         toggleModal('settings-modal');
                     }
-                } catch(err) {
-                    alert("Error reading Excel file. Ensure it was exported from this app.");
-                }
+                } catch(err) { alert("Error reading Excel file."); }
             };
             reader.readAsArrayBuffer(file);
         }
@@ -359,18 +391,9 @@
             if(newName && newName.trim() !== "" && newName !== oldName) {
                 const cleanName = newName.trim();
                 if(categories.includes(cleanName)) return alert("Category name already exists.");
-                
                 categories[index] = cleanName;
-                
-                // Update all existing transactions with new category name
                 let updatedRecords = 0;
-                transactions.forEach(t => {
-                    if(t.category === oldName) {
-                        t.category = cleanName;
-                        updatedRecords++;
-                    }
-                });
-                
+                transactions.forEach(t => { if(t.category === oldName) { t.category = cleanName; updatedRecords++; } });
                 if(updatedRecords > 0) alert(`Updated category and altered ${updatedRecords} associated records.`);
                 saveAndSync();
             }
@@ -378,15 +401,10 @@
 
         function deleteCategory(index, catName) {
             if(catName === 'Groceries') return alert("Cannot delete protected category.");
-            
             const inUseCount = transactions.filter(t => t.category === catName).length;
             let msg = `Delete category "${catName}"?`;
             if(inUseCount > 0) msg += `\nWARNING: ${inUseCount} transactions currently use this category. They will remain, but the category will be removed from the main list.`;
-            
-            if(confirm(msg)) {
-                categories.splice(index, 1);
-                saveAndSync();
-            }
+            if(confirm(msg)) { categories.splice(index, 1); saveAndSync(); }
         }
 
         // --- VIEW & UI LOGIC ---
@@ -606,6 +624,52 @@
                 `;
             }
         }
+
+        // --- RESTORED CALCULATOR LOGIC ---
+        let calcVal = '0';
+        function toggleCalculator() { document.getElementById('calculator-panel').classList.toggle('hidden'); }
+        function calcInput(key) {
+            const display = document.getElementById('calc-display');
+            if (key === 'C') { calcVal = '0'; } 
+            else if (key === 'DEL') { calcVal = calcVal.length > 1 ? calcVal.slice(0, -1) : '0'; } 
+            else if (key === '=') {
+                try {
+                    let sanitized = calcVal.replace(/×/g, '*').replace(/÷/g, '/');
+                    if (/^[0-9+\-*/()..\s]+$/.test(sanitized)) { calcVal = String(new Function('return ' + sanitized)()); if (calcVal === 'NaN' || calcVal === 'Infinity') throw new Error(); } else throw new Error();
+                } catch { calcVal = 'Error'; }
+            } 
+            else {
+                if (calcVal === '0' && key !== '.') calcVal = key; else if (calcVal === 'Error') calcVal = key;
+                else { if (key === '*') key = '×'; if (key === '/') key = '÷'; calcVal += key; }
+            }
+            display.value = calcVal;
+        }
+
+        const calcPanel = document.getElementById('calculator-panel'), calcHeader = document.getElementById('calc-header');
+        let isDragging = false, offsetX, offsetY;
+        function startDrag(e) {
+            if(e.target.tagName.toLowerCase() === 'button' || e.target.closest('button')) return; // Don't drag if clicking close button
+            isDragging = true;
+            const clientX = e.type.includes('mouse') ? e.clientX : e.touches.clientX;
+            const clientY = e.type.includes('mouse') ? e.clientY : e.touches.clientY;
+            const rect = calcPanel.getBoundingClientRect();
+            offsetX = clientX - rect.left; offsetY = clientY - rect.top;
+            calcPanel.style.bottom = 'auto'; calcPanel.style.right = 'auto';
+        }
+        function dragMove(e) {
+            if (!isDragging) return;
+            const clientX = e.type.includes('mouse') ? e.clientX : e.touches.clientX;
+            const clientY = e.type.includes('mouse') ? e.clientY : e.touches.clientY;
+            calcPanel.style.left = `${clientX - offsetX}px`; calcPanel.style.top = `${clientY - offsetY}px`;
+        }
+        function endDrag() { isDragging = false; }
+        
+        calcHeader.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', dragMove);
+        document.addEventListener('mouseup', endDrag);
+        calcHeader.addEventListener('touchstart', startDrag, {passive: true});
+        document.addEventListener('touchmove', dragMove, {passive: true});
+        document.addEventListener('touchend', endDrag);
     </script>
 </body>
 </html>
